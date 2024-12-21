@@ -172,6 +172,7 @@ class FacebookAdAccount(Account):
         return self.account
 
     def get_number_of_running_campaigns(self) -> int:
+        # Fix: wrong implementation, the number of running campaigns should be returned not the number of ads.
         if not self.account:
             raise AdvertisingAccountNotInitialized()
 
@@ -566,7 +567,7 @@ class FacebookAdAccount(Account):
         ret: list[InstagramPage] = []
 
         def get_all_accounts_response() -> dict:
-            request = "https://graph.facebook.com/v17.0/me/accounts?id,name"
+            request = "https://graph.facebook.com/v21.0/me/accounts?id,name"
 
             response = requests.get(
                 request, headers={"Authorization": f"Bearer {self.access_token}"}
@@ -627,7 +628,7 @@ class FacebookAdAccount(Account):
         ret: list[FacebookPage] = []
 
         def get_all_accounts_response() -> dict:
-            request = "https://graph.facebook.com/v17.0/me/accounts?fields=connected_instagram_account,id,picture{url},followers_count,username,business,category,name,website"
+            request = "https://graph.facebook.com/v21.0/me/accounts?fields=connected_instagram_account,id,picture{url},followers_count,username,business,category,name,website"
 
             response = requests.get(
                 request, headers={"Authorization": f"Bearer {self.access_token}"}

@@ -11,7 +11,7 @@ import unittest
 from dotenv import load_dotenv
 import os
 
-load_dotenv(".env")
+load_dotenv()
 
 access_token = os.environ.get("ACCESS_TOKEN")
 app_secret = os.environ.get("APP_SECRET")
