@@ -169,9 +169,12 @@ class InstagramPage:
     def create_reels_post(
         self,
         video_url: str,
-        caption: str | None = None,
+        sleeping_time_seconds: float,
+        max_count: int,
+        caption: str | None = None
     ) -> Post | None:
         media_source = MediaSource(paths=[video_url])
+
         if not media_source.validate_sources():
             FailedOperation(code="instagram_page_create_reel")
 
@@ -194,11 +197,14 @@ class InstagramPage:
 
         container_id = container_response["id"]
 
+        counter = 0
+
         while True:
-            if self.validate_video_container(container_id):
+            if self.validate_video_container(container_id) or counter >= max_count:
                 break
 
-            time.sleep(5 * 60)
+            time.sleep(sleeping_time_seconds)
+            counter += 1
 
         if not "id" in container_response:
             raise FailedOperation(code="instagram_page_reel_post")

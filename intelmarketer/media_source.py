@@ -11,7 +11,7 @@ class MediaType:
     gif = "GIF"
 
 
-def path_is_local(url):
+def path_is_local(url) -> bool:
     url_parsed = urlparse(url)
     if url_parsed.scheme in ("file", ""):
         return os.path.exists(url_parsed.path)
