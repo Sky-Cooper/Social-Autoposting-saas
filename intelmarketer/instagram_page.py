@@ -4,6 +4,7 @@ from .exceptions import FailedOperation
 from .post import Post
 import urllib
 import requests
+import time
 
 # TODO: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/content-publishing/#reels-posts
 
@@ -126,4 +127,93 @@ class InstagramPage:
 
         return Post(publishing_response["id"])
 
-    # TODO: Write a function that creates carousels, reels, stories.
+    def validate_video_container(self, video_container: str) -> bool:
+        container_media_status = f"https://graph.facebook.com/v19.0/{video_container}?"  # fields=id,status,status_code,video_status
+
+        container_media_status_params = urllib.parse.urlencode(
+            {
+                "access_token": self.access_token,
+                "fields": "id,status,status_code,video_status",
+            }
+        )
+
+        status_response = requests.get(
+            container_media_status + container_media_status_params
+        ).json()
+
+        try:
+            uploading_phase_state = (
+                status_response.get("video_status", {})
+                .get("uploading_phase", {})
+                .get("status")
+            )
+            processing_phase_state = (
+                status_response.get("video_status", {})
+                .get("processing_phase", {})
+                .get("status")
+            )
+
+            print(uploading_phase_state)
+            print(processing_phase_state)
+
+            if (
+                uploading_phase_state == "complete"
+                and processing_phase_state == "complete"
+            ):
+                return True
+        except:
+            raise FailedOperation(code="instagram_page_validate_video_container")
+
+        return False
+
+    def create_reels_post(
+        self,
+        video_url: str,
+        caption: str | None = None,
+    ) -> Post | None:
+        media_source = MediaSource(paths=[video_url])
+        if not media_source.validate_sources():
+            FailedOperation(code="instagram_page_create_reel")
+
+        container_request_url = (
+            f"https://graph.facebook.com/v21.0/{self.business_account_id}/media?"
+        )
+
+        container_params = urllib.parse.urlencode(
+            {
+                "media_type": "REELS",
+                "video_url": video_url,
+                "caption": caption if not None else "",
+                "access_token": self.access_token,
+            }
+        )
+
+        container_response = requests.post(
+            container_request_url + container_params
+        ).json()
+
+        container_id = container_response["id"]
+
+        while True:
+            if self.validate_video_container(container_id):
+                break
+
+            time.sleep(5 * 60)
+
+        if not "id" in container_response:
+            raise FailedOperation(code="instagram_page_reel_post")
+
+        publish_container_request_url = f"https://graph.facebook.com/v21.0/{self.business_account_id}/media_publish?"
+
+        publish_params = urllib.parse.urlencode(
+            {"creation_id": container_id, "access_token": self.access_token}
+        )
+
+        publishing_response = requests.post(
+            publish_container_request_url + publish_params
+        ).json()
+
+        if not "id" in publishing_response:
+            raise FailedOperation(code="instagram_page_create_reel")
+
+        return Post(publishing_response["id"])

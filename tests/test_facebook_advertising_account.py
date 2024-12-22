@@ -365,6 +365,16 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         # TODO: Delete post 17873425668232353
 
+    def test_create_instagrama_reel_post(self):
+        instagram_page = account.get_all_instagram_pages()[0]
+
+        post = instagram_page.create_reels_post(
+            "https://d.rapidcdn.app/snapinsta?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJodHRwczovL3Njb250ZW50LWNkZzQtMS5jZG5pbnN0YWdyYW0uY29tL28xL3YvdDE2L2YyL204Ni9BUU9NeUktMEhvbGNjMXN1amxMdnp3eUtnaFZ3WXFIZVRPVUZwRGI5YnEzZHJKUXpuTkpvY1RVZW9wWmprTlZsM2tudXpYZUlOZnhiSk83d1dqdWlxRXRETHQtazN5YU9xTTJ3elQ4Lm1wND9zdHA9ZHN0LW1wNCZlZmc9ZXlKeFpWOW5jbTkxY0hNaU9pSmJYQ0pwWjE5M1pXSmZaR1ZzYVhabGNubGZkblJ6WDI5MFpsd2lYU0lzSW5abGJtTnZaR1ZmZEdGbklqb2lkblJ6WDNadlpGOTFjbXhuWlc0dVkyeHBjSE11WXpJdU56SXdMbUpoYzJWc2FXNWxJbjAmX25jX2NhdD0xMDImdnM9NTIyNzcwNTYzNDMxMjcyXzI2NzA5NDU3OTAmX25jX3ZzPUhCa3NGUUlZVW1sblgzaHdkbDl5WldWc2MxOXdaWEp0WVc1bGJuUmZjM0pmY0hKdlpDODRSRFEwUmpBM01FVTNNVFJCTkRGQ05FUkZSRVV6TmpReU1VSXdNVU00TkY5MmFXUmxiMTlrWVhOb2FXNXBkQzV0Y0RRVkFBTElBUUFWQWhnNmNHRnpjM1JvY205MVoyaGZaWFpsY25OMGIzSmxMMGRQUlRreVFtOUZWWGhIY0U5cFdVUkJSR1pPU2tsamIyWjJaM2RpY1Y5RlFVRkJSaFVDQXNnQkFDZ0FHQUFiQUJVQUFDYW1sN25VcktMNlB4VUNLQUpETXl3WFFDRE16TXpNek0wWUVtUmhjMmhmWW1GelpXeHBibVZmTVY5Mk1SRUFkZjRIQUElM0QlM0QmY2NiPTktNCZvaD0wMF9BWUMwckcyN3lDeVU2T1dyYVFLOHFtNFlkbXdWQ2tHa2xBRW85Mm42X0xIdF9nJm9lPTY3NjkyOTk5Jl9uY19zaWQ9MTBkMTNiIiwiZmlsZW5hbWUiOiJTbmFwaW5zdGEuYXBwX3ZpZGVvX0FRT015SS0wSG9sY2Mxc3VqbEx2end5S2doVndZcUhlVE9VRnBEYjlicTNkckpRem5OSm9jVFVlb3BaamtOVmwza251elhlSU5meGJKTzd3V2p1aXFFdERMdC1rM3lhT3FNMnd6VDgubXA0In0.Le9f3OnDUqg8CcDEOYEY5YT9Xo8Q3JyrDu86QBIJpP4&amp;dl=1&amp;dl=1",
+            "Testing this video",
+        )
+
+        self.assertIsNotNone(post.post_id)
+
     def test_create_ad(self):
         campaign = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
@@ -400,7 +410,7 @@ class FacebookAdAccountTests(unittest.TestCase):
                 placements={
                     FacebookPlacements.Platforms.facebook: [
                         FacebookPlacements.Facebook.marketplace,
-                        FacebookPlacements.Facebook.feed
+                        FacebookPlacements.Facebook.feed,
                     ],
                     FacebookPlacements.Platforms.instagram: [
                         FacebookPlacements.Instagram.story,
@@ -486,7 +496,13 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         self.assertIsNotNone(post.post_id)
 
-        self.creative = account.create_adcreative_from_post("any name", instagram_page, facebook_page, post, destination=FacebookAdgroup.DestinationType.instagram_direct)
+        self.creative = account.create_adcreative_from_post(
+            "any name",
+            instagram_page,
+            facebook_page,
+            post,
+            destination=FacebookAdgroup.DestinationType.instagram_direct,
+        )
 
         self.assertIsNotNone(self.creative)
 
@@ -603,7 +619,15 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         self.assertIsNotNone(post.post_id)
 
-        self.creative = account.create_adcreative_from_post("any name", instagram_page, facebook_page, post, destination=FacebookAdgroup.DestinationType.instagram_direct, call_to_action_type=FacebookAdAccount.CallToActionTypes.shop_now, link=None)
+        self.creative = account.create_adcreative_from_post(
+            "any name",
+            instagram_page,
+            facebook_page,
+            post,
+            destination=FacebookAdgroup.DestinationType.instagram_direct,
+            call_to_action_type=FacebookAdAccount.CallToActionTypes.shop_now,
+            link=None,
+        )
 
         self.assertIsNotNone(self.creative)
 
