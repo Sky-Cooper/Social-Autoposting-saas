@@ -57,7 +57,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         self.assertGreater(amount.amount, 0)
 
     def test_create_campaign(self):
-        campaign = account.create_campaign(
+        campaign, params = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN",
             objective=FacebookCampaign.CampaignObjective.outcome_awareness,
             daily_budget=Money(amount=10, currency="USD"),
@@ -77,7 +77,7 @@ class FacebookAdAccountTests(unittest.TestCase):
                 objective=FacebookCampaign.CampaignObjective.outcome_awareness,
                 daily_budget=Money(amount=10, currency="USD"),
                 status=Status.paused,
-            )
+            )[0]
             for name in names
         ]
 
@@ -96,7 +96,7 @@ class FacebookAdAccountTests(unittest.TestCase):
                 objective=FacebookCampaign.CampaignObjective.outcome_awareness,
                 daily_budget=Money(amount=10, currency="USD"),
                 status=Status.paused,
-            )
+            )[0]
             for name in names
         ]
 
@@ -113,7 +113,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         self.assertTrue(len(campaigns))
 
     def test_create_adgroup(self):
-        campaign = account.create_campaign(
+        campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
             objective=FacebookCampaign.CampaignObjective.outcome_awareness,
             daily_budget=Money(amount=10, currency="USD"),
@@ -155,7 +155,7 @@ class FacebookAdAccountTests(unittest.TestCase):
             reach_beyond_targeting=False,
         )
 
-        adgroup = account.create_adgroup(
+        adgroup, _ = account.create_adgroup(
             campaign=campaign,
             adgroup_name="tech",
             targeting=targeting,
@@ -174,7 +174,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         )
 
     def test_create_adgroup_with_mixins(self):
-        campaign = account.create_campaign(
+        campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
             objective=FacebookCampaign.CampaignObjective.outcome_sales,
             daily_budget=Money(amount=10, currency="USD"),
@@ -264,7 +264,7 @@ class FacebookAdAccountTests(unittest.TestCase):
             ),
         )
 
-        adgroup = account.create_adgroup(
+        adgroup, _ = account.create_adgroup(
             campaign=campaign,
             adgroup_name="tech",
             targeting=targeting,
@@ -366,7 +366,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         # TODO: Delete post 17873425668232353
 
     def test_create_ad(self):
-        campaign = account.create_campaign(
+        campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
             objective=FacebookCampaign.CampaignObjective.outcome_sales,
             daily_budget=Money(amount=10, currency="USD"),
@@ -400,7 +400,7 @@ class FacebookAdAccountTests(unittest.TestCase):
                 placements={
                     FacebookPlacements.Platforms.facebook: [
                         FacebookPlacements.Facebook.marketplace,
-                        FacebookPlacements.Facebook.feed
+                        FacebookPlacements.Facebook.feed,
                     ],
                     FacebookPlacements.Platforms.instagram: [
                         FacebookPlacements.Instagram.story,
@@ -459,7 +459,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         instagram_page = account.get_all_instagram_pages()[0]
         facebook_page = account.get_all_facebook_pages()[0]
 
-        adgroup = account.create_adgroup(
+        adgroup, _ = account.create_adgroup(
             campaign=campaign,
             adgroup_name="tech",
             targeting=targeting,
@@ -486,16 +486,22 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         self.assertIsNotNone(post.post_id)
 
-        self.creative = account.create_adcreative_from_post("any name", instagram_page, facebook_page, post, destination=FacebookAdgroup.DestinationType.instagram_direct)
+        self.creative = account.create_adcreative_from_post(
+            "any name",
+            instagram_page,
+            facebook_page,
+            post,
+            destination=FacebookAdgroup.DestinationType.instagram_direct,
+        )
 
         self.assertIsNotNone(self.creative)
 
-        ad = account.create_ad("any ad", adgroup, self.creative, Status.paused)
+        ad, _ = account.create_ad("any ad", adgroup, self.creative, Status.paused)
 
         self.assertIsNotNone(ad.ad_id)
 
     def create_engagement_ad(self):
-        campaign = account.create_campaign(
+        campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
             objective=FacebookCampaign.CampaignObjective.outcome_awareness,
             status=Status.active,
@@ -576,7 +582,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         instagram_page = account.get_all_instagram_pages()[0]
         facebook_page = account.get_all_facebook_pages()[0]
 
-        adgroup = account.create_adgroup(
+        adgroup, _ = account.create_adgroup(
             campaign=campaign,
             adgroup_name="tech",
             targeting=targeting,
@@ -603,11 +609,19 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         self.assertIsNotNone(post.post_id)
 
-        self.creative = account.create_adcreative_from_post("any name", instagram_page, facebook_page, post, destination=FacebookAdgroup.DestinationType.instagram_direct, call_to_action_type=FacebookAdAccount.CallToActionTypes.shop_now, link=None)
+        self.creative = account.create_adcreative_from_post(
+            "any name",
+            instagram_page,
+            facebook_page,
+            post,
+            destination=FacebookAdgroup.DestinationType.instagram_direct,
+            call_to_action_type=FacebookAdAccount.CallToActionTypes.shop_now,
+            link=None,
+        )
 
         self.assertIsNotNone(self.creative)
 
-        ad = account.create_ad("any ad", adgroup, self.creative, Status.active)
+        ad, _ = account.create_ad("any ad", adgroup, self.creative, Status.active)
 
         self.assertIsNotNone(ad.ad_id)
 

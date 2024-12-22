@@ -215,7 +215,7 @@ class FacebookAdAccount(Account):
         objective: str,
         daily_budget: Money | None = None,
         extra: dict | None = None,
-    ) -> Campaign:
+    ) -> tuple[Campaign, dict]:
         if not self.account:
             raise AdvertisingAccountNotInitialized()
 
@@ -238,12 +238,15 @@ class FacebookAdAccount(Account):
                 params=join_dicts(params, extra) if extra is not None else params,
             )
 
-            return FacebookCampaign(
-                campaign_id=campaign_id["id"],
-                daily_budget=daily_budget,
-                campaign_name=campaign_name,
-                objective=objective,
-            )
+            return [
+                FacebookCampaign(
+                    campaign_id=campaign_id["id"],
+                    daily_budget=daily_budget,
+                    campaign_name=campaign_name,
+                    objective=objective,
+                ),
+                params,
+            ]
         except FacebookRequestError as e:
             raise FailedOperation(code="facebook_campaign_create_campaign")
 
@@ -376,7 +379,7 @@ class FacebookAdAccount(Account):
         start_time: str | datetime.datetime | None = None,
         end_time: str | datetime.datetime | None = None,
         extra: dict | None = None,
-    ) -> AdGroup:
+    ) -> tuple[AdGroup, dict]:
         if not self.account:
             raise AdvertisingAccountNotInitialized()
 
@@ -537,7 +540,7 @@ class FacebookAdAccount(Account):
                 ]
 
         if extra:
-            merge_dicts(params, extra)
+            params = merge_dicts(params, extra)
 
         adgroup_id = None
 
@@ -558,7 +561,7 @@ class FacebookAdAccount(Account):
             extra=extra,
         )
 
-        return ret
+        return [ret, params]
 
     def get_all_instagram_pages(self) -> list[InstagramPage]:
         if not self.account:
@@ -640,14 +643,18 @@ class FacebookAdAccount(Account):
             raw_accounts = get_all_accounts_response()
 
             for account in raw_accounts["data"]:
-                ret.append(FacebookPage(
-                    page_id=account["id"],
-                    business_account_id=account["business"]["id"] if "business" in account else None,
-                    category=account["category"] if "category" in account else None,
-                    page_name=account["name"] if "name" in account else None,
-                    website=account["website"] if "website" in account else None,
-                    access_token=self.access_token,
-                ))
+                ret.append(
+                    FacebookPage(
+                        page_id=account["id"],
+                        business_account_id=(
+                            account["business"]["id"] if "business" in account else None
+                        ),
+                        category=account["category"] if "category" in account else None,
+                        page_name=account["name"] if "name" in account else None,
+                        website=account["website"] if "website" in account else None,
+                        access_token=self.access_token,
+                    )
+                )
         except FacebookRequestError:
             raise FailedOperation(code="facebook_get_all_instagram_pages")
 
@@ -660,7 +667,14 @@ class FacebookAdAccount(Account):
     }
 
     def create_adcreative_from_post(
-        self, name: str, instagram_page: InstagramPage, facebook_page: FacebookPage, post: Post, destination: str = None, call_to_action_type: str = None, link: str = None
+        self,
+        name: str,
+        instagram_page: InstagramPage,
+        facebook_page: FacebookPage,
+        post: Post,
+        destination: str = None,
+        call_to_action_type: str = None,
+        link: str = None,
     ) -> str:
         if not self.account:
             raise AdvertisingAccountNotInitialized()
@@ -675,12 +689,23 @@ class FacebookAdAccount(Account):
                 AdCreative.Field.instagram_user_id: instagram_page.business_account_id,
                 AdCreative.Field.source_instagram_media_id: post.post_id,
                 AdCreative.Field.call_to_action: {
-                    "type": call_to_action_type if call_to_action_type else "LEARN_MORE",
+                    "type": (
+                        call_to_action_type if call_to_action_type else "LEARN_MORE"
+                    ),
                     "value": {
                         "app_destination": destination,
                         # "link": link
                         # TODO: Update the link relative to the destination of the application.
-                        "link": self.adcreative_destination_link_mapping[destination] if not link else link if destination in self.adcreative_destination_link_mapping else None,
+                        "link": (
+                            self.adcreative_destination_link_mapping[destination]
+                            if not link
+                            else (
+                                link
+                                if destination
+                                in self.adcreative_destination_link_mapping
+                                else None
+                            )
+                        ),
                     },
                 },
             }
@@ -706,7 +731,9 @@ class FacebookAdAccount(Account):
 
     # TODO: Create other methods that are responsible for creating posts and ad creatives and deleting them.
 
-    def create_ad(self, name: str, adset: AdGroup, creative_id: str, status: str) -> Ad:
+    def create_ad(
+        self, name: str, adset: AdGroup, creative_id: str, status: str
+    ) -> tuple[Ad, dict]:
         if not self.account:
             raise AdvertisingAccountNotInitialized()
 
@@ -715,19 +742,21 @@ class FacebookAdAccount(Account):
 
         ad = FBAd(parent_id=self.ad_account_id)
 
-        ad.update(
-            {
-                FBAd.Field.name: name,
-                FBAd.Field.adset_id: adset.adgroup_id,
-                FBAd.Field.creative: {"creative_id": creative_id},
-                FBAd.Field.status: status,
-            }
-        )
+        params = {
+            FBAd.Field.name: name,
+            FBAd.Field.adset_id: adset.adgroup_id,
+            FBAd.Field.creative: {"creative_id": creative_id},
+            FBAd.Field.status: status,
+        }
+
+        ad.update(params)
 
         try:
             response = ad.remote_create()
 
-            return Ad(name=name, adgroup=adset, ad_id=response[FBAd.Field.id], status=status)
+            return Ad(
+                name=name, adgroup=adset, ad_id=response[FBAd.Field.id], status=status
+            )
 
         except FacebookRequestError:
             raise FailedOperation(code="facebook_ad_create_ad")
