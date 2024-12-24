@@ -354,21 +354,17 @@ class FacebookAdAccountTests(unittest.TestCase):
     def test_create_instagram_photo_post(self):
         instagram_page = account.get_all_instagram_pages()[0]
 
-        post = instagram_page.create_photo_post(
+        post, _ = instagram_page.create_photo_post(
             "https://i.pinimg.com/736x/f1/f7/17/f1f717f5de3bbf5b377457f0c3991dba.jpg",
             "Find me another way",
         )
 
         self.assertIsNotNone(post.post_id)
 
-        # TODO: Delete post 17873425668232353
-
-        # TODO: Delete post 17873425668232353
-
     def test_create_instagram_reel_post(self):
         instagram_page = account.get_all_instagram_pages()[0]
 
-        post = instagram_page.create_reels_post(
+        post, _ = instagram_page.create_reels_post(
             "https://d.rapidcdn.app/snapinsta?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJodHRwczovL3Njb250ZW50LWFtczItMS5jZG5pbnN0YWdyYW0uY29tL28xL3YvdDE2L2YyL202OS9BUU9NNmFRVkw5UVlETjRMVHZJeUFubXZFekw5azFwNklmMXMxVjY4U2ZmQkk1Y2VEOHlDZVNCbUtzWjdia0NhclFLc3E3bnQ0RGdjd3VjbmpNNVRvYWI0Lm1wND9zdHA9ZHN0LW1wNCZlZmc9ZXlKMmFXUmxiMTlwWkNJNklqRTFNVFkyT0RBeU5qa3dNekF5TURVaUxDSnhaVjluY205MWNITWlPaUpiWENKcFoxOXdjbTluY21WemMybDJaVjkxY214blpXNHVjSEp2WkhWamRGOTBlWEJsTG1Oc2FYQnpYQ0pkSWl3aWRtVnVZMjlrWlY5MFlXY2lPaUpwWjE5d2NtOW5jbVZ6YzJsMlpWOTFjbXhuWlc0dVkyeHBjSE11WXpJdWMzWmxYM05rSW4wJl9uY19jYXQ9MTExJmNjYj05LTQmb2g9MDBfQVlEMkhsYTVlZWIwaHEzdWU3VU16bnpsMG0tdTBQUUdsbDd0VG5JQkhGYlNwQSZvZT02NzZDMERFMiZfbmNfc2lkPTEwZDEzYiIsImZpbGVuYW1lIjoiU25hcGluc3RhLmFwcF92aWRlb19BUU9NNmFRVkw5UVlETjRMVHZJeUFubXZFekw5azFwNklmMXMxVjY4U2ZmQkk1Y2VEOHlDZVNCbUtzWjdia0NhclFLc3E3bnQ0RGdjd3VjbmpNNVRvYWI0Lm1wNCJ9.umUEx5oAHOKB2-6o_zunmSQhn6E0CcIIdRNVBlLrEKA&amp;dl=1&amp;dl=1",
             180.0,
             2,
@@ -380,11 +376,6 @@ class FacebookAdAccountTests(unittest.TestCase):
     def test_create_instagram_carousel_post(self):
         instagram_page = account.get_all_instagram_pages()[0]
 
-        # urls_dicts = {
-        #     MediaType.image: "https://i.pinimg.com/736x/f1/f7/17/f1f717f5de3bbf5b377457f0c3991dba.jpg",
-        #     MediaType.image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQSVZeth2lnbMEspHkBOh6HaB-Jf2llAIlqJg&s",
-        # }
-
         media_urls = [
             {
                 "url": "https://pbs.twimg.com/profile_images/1539389003/Squirell_On_Fence_400x400.jpg",
@@ -392,17 +383,28 @@ class FacebookAdAccountTests(unittest.TestCase):
             },
             {
                 "url": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
-                # "url": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4",
                 "media_type": MediaType.video,
             },
         ]
 
-        post = instagram_page.create_carousel_posts(
+        post, _ = instagram_page.create_carousel_posts(
             media_urls,
-            180.00,
-            3,
+            300.00,
+            4,
             "Testing this carousel",
         )
+
+        self.assertIsNotNone(post.post_id)
+
+    def test_create_instagram_story_post(self):
+        instagram_page = account.get_all_instagram_pages()[0]
+
+        media_type_url = {
+            "url": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4",
+            "media_type": MediaType.video,
+        }
+
+        post, _ = instagram_page.create_story_post(media_type_url, 60.0, 6)
 
         self.assertIsNotNone(post.post_id)
 
@@ -673,5 +675,3 @@ class FacebookAdAccountTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-# {'name': 'any ad', 'adset_id': 120216177875230360, 'creative': '{"creative_id":"120216177879510360"}', 'status': 'PAUSED'}

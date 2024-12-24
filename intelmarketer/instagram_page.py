@@ -37,11 +37,28 @@ class InstagramPage:
         self.website: int = website
         self.access_token: str = access_token
 
+    def publish_container(self, container_id: str) -> Post:
+        publish_container_request_url = (
+            f"https://graph.facebook.com/v21.0/{self.business_account_id}/media_publish"
+        )
+
+        publish_response = requests.post(
+            publish_container_request_url,
+            json={"creation_id": container_id, "access_token": self.access_token},
+        ).json()
+
+        if not "id" in publish_response:
+            raise FailedOperation(code="instagram_page_publish_container")
+
+        post = Post(publish_response["id"])
+
+        return post
+
     def create_photo_post(
         self,
         url: str,
         caption: str | None = None,
-    ) -> Post | None:
+    ) -> tuple[Post | None, str]:
         media_source = MediaSource(paths=[url])
 
         if not media_source.validate_sources():
@@ -50,14 +67,6 @@ class InstagramPage:
         container_request_url = (
             f"https://graph.facebook.com/v21.0/{self.business_account_id}/media"
         )
-
-        # container_params = urllib.parse.urlencode(
-        #     {
-        #         "image_url": url,
-        #         "caption": caption if not None else "",
-        #         "access_token": self.access_token,
-        #     }
-        # )
 
         container_response = requests.post(
             container_request_url,  # + container_params
@@ -77,23 +86,22 @@ class InstagramPage:
             f"https://graph.facebook.com/v21.0/{self.business_account_id}/media_publish"
         )
 
-        # publish_params = urllib.parse.urlencode(
-        #     {"creation_id": container, "access_token": self.access_token}
-        # )
-
         publishing_response = requests.post(
-            publish_container_request_url,  # + publish_params
+            publish_container_request_url,
             json={"creation_id": container, "access_token": self.access_token},
         ).json()
 
-        if not "id" in publishing_response:
-
-            raise FailedOperation(code="instagram_page_create_photo_post")
-
-        return Post(publishing_response["id"])
+        return (
+            Post(
+                publishing_response["id"]
+                if publishing_response.get("id") is not None
+                else None
+            ),
+            container,
+        )
 
     def validate_video_container(self, video_container: str) -> bool:
-        container_media_status = f"https://graph.facebook.com/v19.0/{video_container}?"  # fields=id,status,status_code,video_status
+        container_media_status = f"https://graph.facebook.com/v19.0/{video_container}?"
 
         container_media_status_params = urllib.parse.urlencode(
             {
@@ -134,7 +142,7 @@ class InstagramPage:
         sleeping_time_seconds: float,
         max_count: int,
         caption: str | None = None,
-    ) -> Post | None:
+    ) -> tuple[Post | None, str]:
         media_source = MediaSource(paths=[video_url])
 
         if not media_source.validate_sources():
@@ -181,10 +189,14 @@ class InstagramPage:
             publish_container_request_url + publish_params
         ).json()
 
-        if not "id" in publishing_response:
-            raise FailedOperation(code="instagram_page_create_reel")
-
-        return Post(publishing_response["id"])
+        return (
+            Post(
+                publishing_response["id"]
+                if publishing_response.get("id") is not None
+                else None
+            ),
+            container_id,
+        )
 
     def validate_media_container(self, media_container: str) -> bool:
         container_media_status = f"https://graph.facebook.com/v21.0/{media_container}?"
@@ -220,7 +232,7 @@ class InstagramPage:
         sleeping_time_seconds: float,
         max_counter: int,
         caption: str | None = None,
-    ) -> Post | None:
+    ) -> tuple[Post | None, str]:
         _urls = [url["url"] for url in urls]
         media_source = MediaSource(paths=_urls)
 
@@ -319,8 +331,76 @@ class InstagramPage:
             carousel_publish_container_request_url, json=carousel_publish_params
         ).json()
 
-        if "id" not in carousel_publish_response:
+        return (
+            Post(
+                carousel_publish_response["id"]
+                if carousel_publish_response.get("id") is not None
+                else None
+            ),
+            carousel_container_id,
+        )
 
-            raise FailedOperation(code="instagram_page_create_carousel_posts")
+    def create_story_post(
+        self,
+        url: dict[str, str],
+        sleeping_time_seconds: float,
+        max_counter: int,
+    ) -> tuple[Post | None, str]:
 
-        return Post(carousel_publish_response["id"])
+        _url = url["url"]
+        media_source = MediaSource(paths=[_url])
+        _media_type = url["media_type"]
+
+        if not media_source.validate_sources():
+            FailedOperation(code="instagram_page_create_story_post")
+
+        container_request_url = (
+            f"https://graph.facebook.com/v21.0/{self.business_account_id}/media"
+        )
+
+        _type = "image_url" if _media_type == MediaType.image else "video_url"
+
+        container_response = requests.post(
+            container_request_url,
+            json={
+                _type: _url,
+                "media_type": "STORIES",
+                "access_token": self.access_token,
+            },
+        ).json()
+
+        if "id" not in container_response:
+            raise FailedOperation(code="instagram_page_create_story_post")
+
+        container_id = container_response["id"]
+
+        publish_container_request_url = (
+            f"https://graph.facebook.com/v21.0/{self.business_account_id}/media_publish"
+        )
+
+        counter = 0
+
+        while True:
+            if self.validate_media_container(container_id) or counter >= max_counter:
+                break
+
+            time.sleep(sleeping_time_seconds)
+            counter += 1
+
+        publish_response = requests.post(
+            publish_container_request_url,
+            json={"creation_id": container_id, "access_token": self.access_token},
+        ).json()
+
+        return (
+            Post(
+                publish_response["id"]
+                if publish_response.get("id") is not None
+                else None
+            ),
+            container_id,
+        )
+
+    # TODO: Write a method that brings the content of a post by its id.
+    # GET f"https://graph.facebook.com/v21.0/{self.business_account_id}/{post_id}?fields=media_type,media_url,caption,thumbnail_url,permalink&access_token={self.access_token}"
+    # and extract the content of the post.
