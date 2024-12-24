@@ -365,12 +365,43 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         # TODO: Delete post 17873425668232353
 
-    def test_create_instagrama_reel_post(self):
+    def test_create_instagram_reel_post(self):
         instagram_page = account.get_all_instagram_pages()[0]
 
         post = instagram_page.create_reels_post(
-            "https://d.rapidcdn.app/snapinsta?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJodHRwczovL3Njb250ZW50LWNkZzQtMS5jZG5pbnN0YWdyYW0uY29tL28xL3YvdDE2L2YyL204Ni9BUU9NeUktMEhvbGNjMXN1amxMdnp3eUtnaFZ3WXFIZVRPVUZwRGI5YnEzZHJKUXpuTkpvY1RVZW9wWmprTlZsM2tudXpYZUlOZnhiSk83d1dqdWlxRXRETHQtazN5YU9xTTJ3elQ4Lm1wND9zdHA9ZHN0LW1wNCZlZmc9ZXlKeFpWOW5jbTkxY0hNaU9pSmJYQ0pwWjE5M1pXSmZaR1ZzYVhabGNubGZkblJ6WDI5MFpsd2lYU0lzSW5abGJtTnZaR1ZmZEdGbklqb2lkblJ6WDNadlpGOTFjbXhuWlc0dVkyeHBjSE11WXpJdU56SXdMbUpoYzJWc2FXNWxJbjAmX25jX2NhdD0xMDImdnM9NTIyNzcwNTYzNDMxMjcyXzI2NzA5NDU3OTAmX25jX3ZzPUhCa3NGUUlZVW1sblgzaHdkbDl5WldWc2MxOXdaWEp0WVc1bGJuUmZjM0pmY0hKdlpDODRSRFEwUmpBM01FVTNNVFJCTkRGQ05FUkZSRVV6TmpReU1VSXdNVU00TkY5MmFXUmxiMTlrWVhOb2FXNXBkQzV0Y0RRVkFBTElBUUFWQWhnNmNHRnpjM1JvY205MVoyaGZaWFpsY25OMGIzSmxMMGRQUlRreVFtOUZWWGhIY0U5cFdVUkJSR1pPU2tsamIyWjJaM2RpY1Y5RlFVRkJSaFVDQXNnQkFDZ0FHQUFiQUJVQUFDYW1sN25VcktMNlB4VUNLQUpETXl3WFFDRE16TXpNek0wWUVtUmhjMmhmWW1GelpXeHBibVZmTVY5Mk1SRUFkZjRIQUElM0QlM0QmY2NiPTktNCZvaD0wMF9BWUMwckcyN3lDeVU2T1dyYVFLOHFtNFlkbXdWQ2tHa2xBRW85Mm42X0xIdF9nJm9lPTY3NjkyOTk5Jl9uY19zaWQ9MTBkMTNiIiwiZmlsZW5hbWUiOiJTbmFwaW5zdGEuYXBwX3ZpZGVvX0FRT015SS0wSG9sY2Mxc3VqbEx2end5S2doVndZcUhlVE9VRnBEYjlicTNkckpRem5OSm9jVFVlb3BaamtOVmwza251elhlSU5meGJKTzd3V2p1aXFFdERMdC1rM3lhT3FNMnd6VDgubXA0In0.Le9f3OnDUqg8CcDEOYEY5YT9Xo8Q3JyrDu86QBIJpP4&amp;dl=1&amp;dl=1",
+            "https://d.rapidcdn.app/snapinsta?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJodHRwczovL3Njb250ZW50LWFtczItMS5jZG5pbnN0YWdyYW0uY29tL28xL3YvdDE2L2YyL202OS9BUU9NNmFRVkw5UVlETjRMVHZJeUFubXZFekw5azFwNklmMXMxVjY4U2ZmQkk1Y2VEOHlDZVNCbUtzWjdia0NhclFLc3E3bnQ0RGdjd3VjbmpNNVRvYWI0Lm1wND9zdHA9ZHN0LW1wNCZlZmc9ZXlKMmFXUmxiMTlwWkNJNklqRTFNVFkyT0RBeU5qa3dNekF5TURVaUxDSnhaVjluY205MWNITWlPaUpiWENKcFoxOXdjbTluY21WemMybDJaVjkxY214blpXNHVjSEp2WkhWamRGOTBlWEJsTG1Oc2FYQnpYQ0pkSWl3aWRtVnVZMjlrWlY5MFlXY2lPaUpwWjE5d2NtOW5jbVZ6YzJsMlpWOTFjbXhuWlc0dVkyeHBjSE11WXpJdWMzWmxYM05rSW4wJl9uY19jYXQ9MTExJmNjYj05LTQmb2g9MDBfQVlEMkhsYTVlZWIwaHEzdWU3VU16bnpsMG0tdTBQUUdsbDd0VG5JQkhGYlNwQSZvZT02NzZDMERFMiZfbmNfc2lkPTEwZDEzYiIsImZpbGVuYW1lIjoiU25hcGluc3RhLmFwcF92aWRlb19BUU9NNmFRVkw5UVlETjRMVHZJeUFubXZFekw5azFwNklmMXMxVjY4U2ZmQkk1Y2VEOHlDZVNCbUtzWjdia0NhclFLc3E3bnQ0RGdjd3VjbmpNNVRvYWI0Lm1wNCJ9.umUEx5oAHOKB2-6o_zunmSQhn6E0CcIIdRNVBlLrEKA&amp;dl=1&amp;dl=1",
+            180.0,
+            2,
             "Testing this video",
+        )
+
+        self.assertIsNotNone(post.post_id)
+
+    def test_create_instagram_carousel_post(self):
+        instagram_page = account.get_all_instagram_pages()[0]
+
+        # urls_dicts = {
+        #     MediaType.image: "https://i.pinimg.com/736x/f1/f7/17/f1f717f5de3bbf5b377457f0c3991dba.jpg",
+        #     MediaType.image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQSVZeth2lnbMEspHkBOh6HaB-Jf2llAIlqJg&s",
+        # }
+
+        media_urls = [
+            {
+                "url": "https://pbs.twimg.com/profile_images/1539389003/Squirell_On_Fence_400x400.jpg",
+                "media_type": MediaType.image,
+            },
+            {
+                "url": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4",
+                # "url": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4",
+                "media_type": MediaType.video,
+            },
+        ]
+
+        post = instagram_page.create_carousel_posts(
+            media_urls,
+            180.00,
+            3,
+            "Testing this carousel",
         )
 
         self.assertIsNotNone(post.post_id)
