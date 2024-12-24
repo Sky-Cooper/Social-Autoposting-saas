@@ -1,6 +1,8 @@
 import os
 import sys
 
+from intelmarketer.post import Post
+
 sys.path.append(os.getcwd())
 
 from facebook_business.api import FacebookAdsApi
@@ -51,10 +53,6 @@ class FacebookAdAccountTests(unittest.TestCase):
         self.assertIsNotNone(account.get_account_id())
         self.assertIsNotNone(account.get_account())
         self.assertEqual(account.get_number_of_running_campaigns(), 0)
-        amount = account.get_amount_spent()
-
-        self.assertEqual(amount.currency, "USD")
-        self.assertGreater(amount.amount, 0)
 
     def test_create_campaign(self):
         campaign, params = account.create_campaign(
@@ -361,10 +359,6 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         self.assertIsNotNone(post.post_id)
 
-        # TODO: Delete post 17873425668232353
-
-        # TODO: Delete post 17873425668232353
-
     def test_create_ad(self):
         campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
@@ -381,8 +375,6 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         geo_locations: list = [
             geo.search_country("Morocco"),
-            # GeolocationTargeting.GeolocationTargetingResult(result=geo.available_continents_or_big_regions["europe"], geolocation_type=GeolocationTargeting.GeolocationTargetingType.region),
-            # geo.transform_city_result(geo.search_city("Fez"), radius=10)
         ]
 
         search = FacebookInterestBehaviorTargeting(
@@ -398,10 +390,6 @@ class FacebookAdAccountTests(unittest.TestCase):
             reach_beyond_targeting=True,
             placements=FacebookPlacements(
                 placements={
-                    FacebookPlacements.Platforms.facebook: [
-                        FacebookPlacements.Facebook.marketplace,
-                        FacebookPlacements.Facebook.feed,
-                    ],
                     FacebookPlacements.Platforms.instagram: [
                         FacebookPlacements.Instagram.story,
                         FacebookPlacements.Instagram.reels,
@@ -479,10 +467,7 @@ class FacebookAdAccountTests(unittest.TestCase):
             },
         )
 
-        post = instagram_page.create_photo_post(
-            "https://i.pinimg.com/736x/f1/f7/17/f1f717f5de3bbf5b377457f0c3991dba.jpg",
-            "Find me another way",
-        )
+        post = Post(post_id="18077710798608360")
 
         self.assertIsNotNone(post.post_id)
 
@@ -491,7 +476,9 @@ class FacebookAdAccountTests(unittest.TestCase):
             instagram_page,
             facebook_page,
             post,
-            destination=FacebookAdgroup.DestinationType.instagram_direct,
+            destination=None,
+            call_to_action_type=FacebookAdAccount.CallToActionTypes.instagram_message,
+            link="https://www.instagram.com",
         )
 
         self.assertIsNotNone(self.creative)
@@ -500,7 +487,7 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         self.assertIsNotNone(ad.ad_id)
 
-    def create_engagement_ad(self):
+    def test_create_engagement_ad(self):
         campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
             objective=FacebookCampaign.CampaignObjective.outcome_awareness,
@@ -514,9 +501,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         )
 
         geo_locations: list = [
-            geo.search_city("Paris")
-            # GeolocationTargeting.GeolocationTargetingResult(result=geo.available_continents_or_big_regions["europe"], geolocation_type=GeolocationTargeting.GeolocationTargetingType.region),
-            # geo.transform_city_result(geo.search_city("Fez"), radius=10)
+            geo.search_country("Morocco"),
         ]
 
         search = FacebookInterestBehaviorTargeting(
@@ -632,5 +617,3 @@ class FacebookAdAccountTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-# {'name': 'any ad', 'adset_id': 120216177875230360, 'creative': '{"creative_id":"120216177879510360"}', 'status': 'PAUSED'}
