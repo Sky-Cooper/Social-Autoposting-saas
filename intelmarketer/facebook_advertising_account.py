@@ -106,6 +106,7 @@ class FacebookAdAccount(Account):
         raise_money = "RAISE_MONEY"
         event_rsvp = "EVENT_RSVP"
         whatsapp_message = "WHATSAPP_MESSAGE"
+        instagram_message = "INSTAGRAM_MESSAGE"
         follow_news_storyline = "FOLLOW_NEWS_STORYLINE"
         see_more = "SEE_MORE"
         book_now = "BOOK_NOW"
@@ -208,6 +209,209 @@ class FacebookAdAccount(Account):
         except FacebookRequestError:
             raise FailedOperation(code="facebook_campaign_get_account_currency")
 
+    def export_campaign_params(
+        self,
+        campaign_name: str,
+        status: str,
+        objective: str,
+        daily_budget: Money | None = None,
+        extra: dict | None = None,
+    ) -> dict:
+        params = {
+            FBCampaign.Field.name: campaign_name,
+            FBCampaign.Field.objective: objective,
+            FBCampaign.Field.status: status,
+            FBCampaign.Field.special_ad_categories: [],
+        }
+
+        if daily_budget is not None:
+            params[FBCampaign.Field.daily_budget] = daily_budget.amount * 100
+
+        return join_dicts(params, extra) if extra is not None else params
+
+    def export_adgroup_params(
+        self,
+        campaign: Campaign,
+        adgroup_name: str,
+        daily_budget: Money | None,
+        status: str,
+        targeting: Targeting,
+        optimization: typing.Any,
+        extra: dict | None = None,
+    ) -> dict:
+        if targeting.age_range:
+            if targeting.age_range[0] > targeting.age_range[1]:
+                raise AdSetNotAllowedAttribute(
+                    f"Age min cannot be bigger than age max."
+                )
+
+        objective_optimization_goals = ObjectiveOptimizations.objectives_optimizations[
+            campaign.objective
+        ]
+
+        if optimization not in objective_optimization_goals:
+            raise AdSetNotAllowedAttribute(
+                f"This optimization is not compatible with campaign objective {campaign.objective}"
+            )
+
+        geo_locations = dict()
+
+        if targeting.locations:
+            for locations in targeting.locations:
+                facebook_location_type = self.locations_mapping[
+                    locations.geolocation_type
+                ]
+
+                if facebook_location_type not in geo_locations:
+                    geo_locations[facebook_location_type] = []
+
+                if type(locations.result) == list:
+                    for location in locations.result:
+                        if facebook_location_type == TargetingGeoLocation.Field.cities:
+                            geo_locations[facebook_location_type].append(
+                                join_dicts({"key": location.id}, location.extra)
+                            )
+                        else:
+                            geo_locations[facebook_location_type].append(location.id)
+                else:
+                    if facebook_location_type == TargetingGeoLocation.Field.cities:
+                        geo_locations[facebook_location_type].append(
+                            join_dicts(
+                                {"key": locations.result.id}, locations.result.extra
+                            )
+                        )
+                    else:
+                        geo_locations[facebook_location_type].append(
+                            locations.result.id
+                        )
+
+        params = {
+            AdSet.Field.campaign_id: campaign.campaign_id,
+            AdSet.Field.name: adgroup_name,
+            AdSet.Field.optimization_goal: optimization,
+            AdSet.Field.billing_event: (
+                extra[FacebookAdgroup.ExtraFields.billing_event]
+                if extra and FacebookAdgroup.ExtraFields.billing_event in extra
+                else None
+            ),
+            AdSet.Field.status: status,
+            AdSet.Field.targeting: {
+                FBTargeting.Field.genders: (
+                    None
+                    if targeting.genders is None
+                    else self.genders_mapping[targeting.genders]
+                ),
+                FBTargeting.Field.age_min: (
+                    targeting.age_range[0]
+                    if targeting.age_range and len(targeting.age_range) > 0
+                    else None
+                ),
+                FBTargeting.Field.age_max: (
+                    targeting.age_range[1]
+                    if targeting.age_range and len(targeting.age_range) > 1
+                    else None
+                ),
+                # FBTargeting.Field.targeting_optimization: None,
+                FBTargeting.Field.geo_locations: geo_locations,
+            },
+            AdSet.Field.daily_budget: (
+                daily_budget.amount * 100
+                if not campaign.has_daily_budget and daily_budget
+                else None
+            ),
+            AdSet.Field.destination_type: (
+                extra[FacebookAdgroup.ExtraFields.destination_type]
+                if extra and FacebookAdgroup.ExtraFields.destination_type in extra
+                else None
+            ),
+        }
+
+        if not targeting.reach_beyond_targeting:
+            params[AdSet.Field.targeting_optimization_types] = {
+                "detailed_targeting": 0,
+                "lookalike": 0,
+            }
+
+        if not targeting.mixins:
+            if targeting.interests:
+                fb_exported_interests = FacebookInterestBehaviorTargeting.export_interest_behavior_targeting_result(
+                    targeting.interests
+                )
+
+                params[AdSet.Field.targeting][
+                    FBTargeting.Field.interests
+                ] = fb_exported_interests
+
+            if targeting.behaviors:
+                fb_exported_behaviors = FacebookInterestBehaviorTargeting.export_interest_behavior_targeting_result(
+                    targeting.behaviors
+                )
+
+                params[AdSet.Field.targeting][
+                    FBTargeting.Field.behaviors
+                ] = fb_exported_behaviors
+        else:
+            params[AdSet.Field.targeting][
+                FBTargeting.Field.flexible_spec
+            ] = targeting.mixins.mixins
+
+        if targeting.placements:
+            platforms = list(targeting.placements.placements.keys())
+
+            params[AdSet.Field.targeting][
+                FBTargeting.Field.publisher_platforms
+            ] = platforms
+
+            for platform in platforms:
+                if platform not in FacebookPlacements.platforms:
+                    raise PlatformIsNotSupported(platform=platform)
+
+                # TODO: Check if placement exists.
+                fb_platform = self.platforms_mapping[platform]
+                params[AdSet.Field.targeting][fb_platform] = (
+                    targeting.placements.placements[platform]
+                )
+
+        if targeting.devices:
+            if targeting.devices.device_type != Device.DevicesTypes.both:
+                params[AdSet.Field.targeting][FBTargeting.Field.device_platforms] = [
+                    targeting.devices.device_type.lower()
+                ]
+
+            if targeting.devices.internet_types != Device.InternetTypes.all:
+                params[AdSet.Field.targeting][FBTargeting.Field.wireless_carrier] = [
+                    "Wifi"
+                ]
+
+            if (
+                targeting.devices.mobile_operating_system
+                != Device.MobileOperatingSystems.both
+            ):
+                # TODO: Provide more flexibility to target the operating systems versions.
+                # check the user_device field to target a specific version of the operating systems.
+                params[AdSet.Field.targeting][FBTargeting.Field.user_os] = [
+                    self.operating_systems_mapping[
+                        targeting.devices.mobile_operating_system
+                    ]
+                ]
+
+        if extra:
+            params = merge_dicts(params, extra)
+
+        return params
+
+    def export_ad_params(
+        self, name: str, adset: AdGroup, creative_id: str, status: str
+    ) -> dict:
+        params = {
+            FBAd.Field.name: name,
+            FBAd.Field.adset_id: adset.adgroup_id,
+            FBAd.Field.creative: {"creative_id": creative_id},
+            FBAd.Field.status: status,
+        }
+
+        return params
+
     def create_campaign(
         self,
         campaign_name: str,
@@ -215,7 +419,7 @@ class FacebookAdAccount(Account):
         objective: str,
         daily_budget: Money | None = None,
         extra: dict | None = None,
-    ) -> Campaign:
+    ) -> tuple[Campaign, dict]:
         if not self.account:
             raise AdvertisingAccountNotInitialized()
 
@@ -227,9 +431,6 @@ class FacebookAdAccount(Account):
                 FBCampaign.Field.special_ad_categories: [],
             }
 
-            if extra is not None:
-                join_dicts(params, extra)
-
             if daily_budget is not None:
                 params[FBCampaign.Field.daily_budget] = daily_budget.amount * 100
 
@@ -238,12 +439,15 @@ class FacebookAdAccount(Account):
                 params=join_dicts(params, extra) if extra is not None else params,
             )
 
-            return FacebookCampaign(
-                campaign_id=campaign_id["id"],
-                daily_budget=daily_budget,
-                campaign_name=campaign_name,
-                objective=objective,
-            )
+            return [
+                FacebookCampaign(
+                    campaign_id=campaign_id["id"],
+                    daily_budget=daily_budget,
+                    campaign_name=campaign_name,
+                    objective=objective,
+                ),
+                params,
+            ]
         except FacebookRequestError as e:
             raise FailedOperation(code="facebook_campaign_create_campaign")
 
@@ -376,7 +580,7 @@ class FacebookAdAccount(Account):
         start_time: str | datetime.datetime | None = None,
         end_time: str | datetime.datetime | None = None,
         extra: dict | None = None,
-    ) -> AdGroup:
+    ) -> tuple[AdGroup, dict]:
         if not self.account:
             raise AdvertisingAccountNotInitialized()
 
@@ -537,7 +741,7 @@ class FacebookAdAccount(Account):
                 ]
 
         if extra:
-            merge_dicts(params, extra)
+            params = merge_dicts(params, extra)
 
         adgroup_id = None
 
@@ -558,7 +762,7 @@ class FacebookAdAccount(Account):
             extra=extra,
         )
 
-        return ret
+        return [ret, params]
 
     def get_all_instagram_pages(self) -> list[InstagramPage]:
         if not self.account:
@@ -640,14 +844,18 @@ class FacebookAdAccount(Account):
             raw_accounts = get_all_accounts_response()
 
             for account in raw_accounts["data"]:
-                ret.append(FacebookPage(
-                    page_id=account["id"],
-                    business_account_id=account["business"]["id"] if "business" in account else None,
-                    category=account["category"] if "category" in account else None,
-                    page_name=account["name"] if "name" in account else None,
-                    website=account["website"] if "website" in account else None,
-                    access_token=self.access_token,
-                ))
+                ret.append(
+                    FacebookPage(
+                        page_id=account["id"],
+                        business_account_id=(
+                            account["business"]["id"] if "business" in account else None
+                        ),
+                        category=account["category"] if "category" in account else None,
+                        page_name=account["name"] if "name" in account else None,
+                        website=account["website"] if "website" in account else None,
+                        access_token=self.access_token,
+                    )
+                )
         except FacebookRequestError:
             raise FailedOperation(code="facebook_get_all_instagram_pages")
 
@@ -660,7 +868,14 @@ class FacebookAdAccount(Account):
     }
 
     def create_adcreative_from_post(
-        self, name: str, instagram_page: InstagramPage, facebook_page: FacebookPage, post: Post, destination: str = None, call_to_action_type: str = None, link: str = None
+        self,
+        name: str,
+        instagram_page: InstagramPage | None,
+        facebook_page: FacebookPage | None,
+        post: Post,
+        destination: str = None,
+        call_to_action_type: str = None,
+        link: str = None,
     ) -> str:
         if not self.account:
             raise AdvertisingAccountNotInitialized()
@@ -671,16 +886,22 @@ class FacebookAdAccount(Account):
         creative.update(
             {
                 AdCreative.Field.name: name,
-                AdCreative.Field.object_id: facebook_page.page_id,
-                AdCreative.Field.instagram_user_id: instagram_page.business_account_id,
+                AdCreative.Field.object_id: (
+                    facebook_page.page_id if facebook_page else None
+                ),
+                AdCreative.Field.instagram_user_id: (
+                    instagram_page.business_account_id if instagram_page else None
+                ),
                 AdCreative.Field.source_instagram_media_id: post.post_id,
                 AdCreative.Field.call_to_action: {
-                    "type": call_to_action_type if call_to_action_type else "LEARN_MORE",
+                    "type": (
+                        call_to_action_type if call_to_action_type else "LEARN_MORE"
+                    ),
                     "value": {
                         "app_destination": destination,
                         # "link": link
                         # TODO: Update the link relative to the destination of the application.
-                        "link": self.adcreative_destination_link_mapping[destination] if not link else link if destination in self.adcreative_destination_link_mapping else None,
+                        "link": link,
                     },
                 },
             }
@@ -706,7 +927,9 @@ class FacebookAdAccount(Account):
 
     # TODO: Create other methods that are responsible for creating posts and ad creatives and deleting them.
 
-    def create_ad(self, name: str, adset: AdGroup, creative_id: str, status: str) -> Ad:
+    def create_ad(
+        self, name: str, adset: AdGroup, creative_id: str, status: str
+    ) -> tuple[Ad, dict]:
         if not self.account:
             raise AdvertisingAccountNotInitialized()
 
@@ -715,19 +938,27 @@ class FacebookAdAccount(Account):
 
         ad = FBAd(parent_id=self.ad_account_id)
 
-        ad.update(
-            {
-                FBAd.Field.name: name,
-                FBAd.Field.adset_id: adset.adgroup_id,
-                FBAd.Field.creative: {"creative_id": creative_id},
-                FBAd.Field.status: status,
-            }
-        )
+        params = {
+            FBAd.Field.name: name,
+            FBAd.Field.adset_id: adset.adgroup_id,
+            FBAd.Field.creative: {"creative_id": creative_id},
+            FBAd.Field.status: status,
+        }
+
+        ad.update(params)
 
         try:
             response = ad.remote_create()
 
-            return Ad(name=name, adgroup=adset, ad_id=response[FBAd.Field.id], status=status)
+            return [
+                Ad(
+                    name=name,
+                    adgroup=adset,
+                    ad_id=response[FBAd.Field.id],
+                    status=status,
+                ),
+                params,
+            ]
 
         except FacebookRequestError:
             raise FailedOperation(code="facebook_ad_create_ad")

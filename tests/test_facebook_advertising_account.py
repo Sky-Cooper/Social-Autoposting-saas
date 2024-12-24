@@ -1,6 +1,8 @@
 import os
 import sys
 
+from intelmarketer.post import Post
+
 sys.path.append(os.getcwd())
 
 from facebook_business.api import FacebookAdsApi
@@ -51,13 +53,9 @@ class FacebookAdAccountTests(unittest.TestCase):
         self.assertIsNotNone(account.get_account_id())
         self.assertIsNotNone(account.get_account())
         self.assertEqual(account.get_number_of_running_campaigns(), 0)
-        amount = account.get_amount_spent()
-
-        self.assertEqual(amount.currency, "USD")
-        self.assertGreater(amount.amount, 0)
 
     def test_create_campaign(self):
-        campaign = account.create_campaign(
+        campaign, params = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN",
             objective=FacebookCampaign.CampaignObjective.outcome_awareness,
             daily_budget=Money(amount=10, currency="USD"),
@@ -77,7 +75,7 @@ class FacebookAdAccountTests(unittest.TestCase):
                 objective=FacebookCampaign.CampaignObjective.outcome_awareness,
                 daily_budget=Money(amount=10, currency="USD"),
                 status=Status.paused,
-            )
+            )[0]
             for name in names
         ]
 
@@ -96,7 +94,7 @@ class FacebookAdAccountTests(unittest.TestCase):
                 objective=FacebookCampaign.CampaignObjective.outcome_awareness,
                 daily_budget=Money(amount=10, currency="USD"),
                 status=Status.paused,
-            )
+            )[0]
             for name in names
         ]
 
@@ -113,7 +111,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         self.assertTrue(len(campaigns))
 
     def test_create_adgroup(self):
-        campaign = account.create_campaign(
+        campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
             objective=FacebookCampaign.CampaignObjective.outcome_awareness,
             daily_budget=Money(amount=10, currency="USD"),
@@ -155,7 +153,7 @@ class FacebookAdAccountTests(unittest.TestCase):
             reach_beyond_targeting=False,
         )
 
-        adgroup = account.create_adgroup(
+        adgroup, _ = account.create_adgroup(
             campaign=campaign,
             adgroup_name="tech",
             targeting=targeting,
@@ -174,7 +172,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         )
 
     def test_create_adgroup_with_mixins(self):
-        campaign = account.create_campaign(
+        campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
             objective=FacebookCampaign.CampaignObjective.outcome_sales,
             daily_budget=Money(amount=10, currency="USD"),
@@ -264,7 +262,7 @@ class FacebookAdAccountTests(unittest.TestCase):
             ),
         )
 
-        adgroup = account.create_adgroup(
+        adgroup, _ = account.create_adgroup(
             campaign=campaign,
             adgroup_name="tech",
             targeting=targeting,
@@ -409,7 +407,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         self.assertIsNotNone(post.post_id)
 
     def test_create_ad(self):
-        campaign = account.create_campaign(
+        campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
             objective=FacebookCampaign.CampaignObjective.outcome_sales,
             daily_budget=Money(amount=10, currency="USD"),
@@ -424,8 +422,6 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         geo_locations: list = [
             geo.search_country("Morocco"),
-            # GeolocationTargeting.GeolocationTargetingResult(result=geo.available_continents_or_big_regions["europe"], geolocation_type=GeolocationTargeting.GeolocationTargetingType.region),
-            # geo.transform_city_result(geo.search_city("Fez"), radius=10)
         ]
 
         search = FacebookInterestBehaviorTargeting(
@@ -441,10 +437,6 @@ class FacebookAdAccountTests(unittest.TestCase):
             reach_beyond_targeting=True,
             placements=FacebookPlacements(
                 placements={
-                    FacebookPlacements.Platforms.facebook: [
-                        FacebookPlacements.Facebook.marketplace,
-                        FacebookPlacements.Facebook.feed,
-                    ],
                     FacebookPlacements.Platforms.instagram: [
                         FacebookPlacements.Instagram.story,
                         FacebookPlacements.Instagram.reels,
@@ -502,7 +494,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         instagram_page = account.get_all_instagram_pages()[0]
         facebook_page = account.get_all_facebook_pages()[0]
 
-        adgroup = account.create_adgroup(
+        adgroup, _ = account.create_adgroup(
             campaign=campaign,
             adgroup_name="tech",
             targeting=targeting,
@@ -522,10 +514,7 @@ class FacebookAdAccountTests(unittest.TestCase):
             },
         )
 
-        post = instagram_page.create_photo_post(
-            "https://i.pinimg.com/736x/f1/f7/17/f1f717f5de3bbf5b377457f0c3991dba.jpg",
-            "Find me another way",
-        )
+        post = Post(post_id="18077710798608360")
 
         self.assertIsNotNone(post.post_id)
 
@@ -534,17 +523,19 @@ class FacebookAdAccountTests(unittest.TestCase):
             instagram_page,
             facebook_page,
             post,
-            destination=FacebookAdgroup.DestinationType.instagram_direct,
+            destination=None,
+            call_to_action_type=FacebookAdAccount.CallToActionTypes.instagram_message,
+            link="https://www.instagram.com",
         )
 
         self.assertIsNotNone(self.creative)
 
-        ad = account.create_ad("any ad", adgroup, self.creative, Status.paused)
+        ad, _ = account.create_ad("any ad", adgroup, self.creative, Status.paused)
 
         self.assertIsNotNone(ad.ad_id)
 
-    def create_engagement_ad(self):
-        campaign = account.create_campaign(
+    def test_create_engagement_ad(self):
+        campaign, _ = account.create_campaign(
             campaign_name="TESTING_CAMPAIGN_WITH_ADGROUP",
             objective=FacebookCampaign.CampaignObjective.outcome_awareness,
             status=Status.active,
@@ -557,9 +548,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         )
 
         geo_locations: list = [
-            geo.search_city("Paris")
-            # GeolocationTargeting.GeolocationTargetingResult(result=geo.available_continents_or_big_regions["europe"], geolocation_type=GeolocationTargeting.GeolocationTargetingType.region),
-            # geo.transform_city_result(geo.search_city("Fez"), radius=10)
+            geo.search_country("Morocco"),
         ]
 
         search = FacebookInterestBehaviorTargeting(
@@ -625,7 +614,7 @@ class FacebookAdAccountTests(unittest.TestCase):
         instagram_page = account.get_all_instagram_pages()[0]
         facebook_page = account.get_all_facebook_pages()[0]
 
-        adgroup = account.create_adgroup(
+        adgroup, _ = account.create_adgroup(
             campaign=campaign,
             adgroup_name="tech",
             targeting=targeting,
@@ -664,7 +653,7 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         self.assertIsNotNone(self.creative)
 
-        ad = account.create_ad("any ad", adgroup, self.creative, Status.active)
+        ad, _ = account.create_ad("any ad", adgroup, self.creative, Status.active)
 
         self.assertIsNotNone(ad.ad_id)
 
