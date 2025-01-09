@@ -143,9 +143,10 @@ class FacebookAdAccount(Account):
         self.app_secret = app_secret
         self.app_id = app_id
         self.ad_account_id = ad_account_id
+        self.api = None
 
     def authenticate_account(self) -> bool:
-        FacebookAdsApi.init(access_token=self.access_token)
+        self.api = FacebookAdsApi.init(access_token=self.access_token)
 
         self.account = AdAccount(
             self.ad_account_id
@@ -780,7 +781,7 @@ class FacebookAdAccount(Account):
             return response
 
         def get_facebook_business_account(page_id: str) -> InstagramPage:
-            page = Page(page_id).api_get(
+            page = Page(page_id, api=self.api).api_get(
                 fields=[
                     Page.Field.instagram_business_account,
                     Page.Field.category,
@@ -793,7 +794,9 @@ class FacebookAdAccount(Account):
             if page["instagram_business_account"]:
                 instagram_business_account_id = page["instagram_business_account"]["id"]
 
-                instagram_user = InstagramUser(instagram_business_account_id)
+                instagram_user = InstagramUser(
+                    instagram_business_account_id, api=self.api
+                )
                 fields = [
                     "id",
                     "name",
