@@ -66,6 +66,16 @@ class FacebookAdAccountTests(unittest.TestCase):
 
         account.delete_campaign_by_name("TESTING_CAMPAIGN")
 
+    def test_generate_new_long_lived_access_token(self):
+        ret = account.generate_new_long_lived_access_token(access_token)
+
+        self.assertIsNotNone(ret)
+
+        new_access_token, expiry_date = ret
+
+        self.assertIsNotNone(new_access_token)
+        self.assertIsNotNone(expiry_date)
+
     def test_delete_campaigns_by_names(self):
         names = [f"TESTING_CAMPAIGN{i}" for i in range(5)]
 

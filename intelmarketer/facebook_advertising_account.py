@@ -1,6 +1,8 @@
 import datetime
 import typing
+import urllib.parse
 import requests
+import urllib
 
 from .adgroup import AdGroup
 from .post import Post
@@ -44,6 +46,8 @@ from .exceptions import (
 
 # TODO: Identify when api amount of requests is exceeded and raise APIAmountOfRequestsExceeded Exception.
 # TODO: Fix exceptions structure. raise exceptions with reason.
+# TODO: Design a batch request solution for facebook graph API.
+# TODO: Implementation to create a custom audience and create a lookalike audience.
 
 
 class FacebookAdAccount(Account):
@@ -144,6 +148,32 @@ class FacebookAdAccount(Account):
         self.app_id = app_id
         self.ad_account_id = ad_account_id
         self.api = None
+
+    def generate_new_long_lived_access_token(
+        self, short_lived_token
+    ) -> tuple[str, datetime.date] | None:
+        params = {
+            "grant_type": "fb_exchange_token",
+            "client_id": self.app_id,
+            "client_secret": self.app_secret,
+            "fb_exchange_token": short_lived_token,
+        }
+        response = requests.get(
+            "https://graph.facebook.com/v18.0/oauth/access_token", params=params
+        )
+
+        if response.status_code == 200:
+            data_json = response.json()
+            access_token = data_json.get("access_token", None)
+            expiry_time_seconds = data_json.get("expires_in", None)
+            expiry_date = datetime.datetime.now() + datetime.timedelta(
+                seconds=expiry_time_seconds
+            )
+            return [access_token, expiry_date]
+        else:
+            return None
+
+    # TODO: Check token expiry with this endpoint `GET /debug_token?input_token={access-token}&access_token={app-token}`
 
     def authenticate_account(self) -> bool:
         self.api = FacebookAdsApi.init(access_token=self.access_token)
