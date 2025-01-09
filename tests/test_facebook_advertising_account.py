@@ -3,6 +3,8 @@ import sys
 
 from intelmarketer.post import Post
 
+from intelmarketer.instagram_post import InstagramPost
+
 sys.path.append(os.getcwd())
 
 from facebook_business.api import FacebookAdsApi
@@ -363,8 +365,8 @@ class FacebookAdAccountTests(unittest.TestCase):
         instagram_page = account.get_all_instagram_pages()[0]
 
         post, _ = instagram_page.create_reels_post(
-            "https://d.rapidcdn.app/snapinsta?token=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJodHRwczovL3Njb250ZW50LWFtczItMS5jZG5pbnN0YWdyYW0uY29tL28xL3YvdDE2L2YyL202OS9BUU9NNmFRVkw5UVlETjRMVHZJeUFubXZFekw5azFwNklmMXMxVjY4U2ZmQkk1Y2VEOHlDZVNCbUtzWjdia0NhclFLc3E3bnQ0RGdjd3VjbmpNNVRvYWI0Lm1wND9zdHA9ZHN0LW1wNCZlZmc9ZXlKMmFXUmxiMTlwWkNJNklqRTFNVFkyT0RBeU5qa3dNekF5TURVaUxDSnhaVjluY205MWNITWlPaUpiWENKcFoxOXdjbTluY21WemMybDJaVjkxY214blpXNHVjSEp2WkhWamRGOTBlWEJsTG1Oc2FYQnpYQ0pkSWl3aWRtVnVZMjlrWlY5MFlXY2lPaUpwWjE5d2NtOW5jbVZ6YzJsMlpWOTFjbXhuWlc0dVkyeHBjSE11WXpJdWMzWmxYM05rSW4wJl9uY19jYXQ9MTExJmNjYj05LTQmb2g9MDBfQVlEMkhsYTVlZWIwaHEzdWU3VU16bnpsMG0tdTBQUUdsbDd0VG5JQkhGYlNwQSZvZT02NzZDMERFMiZfbmNfc2lkPTEwZDEzYiIsImZpbGVuYW1lIjoiU25hcGluc3RhLmFwcF92aWRlb19BUU9NNmFRVkw5UVlETjRMVHZJeUFubXZFekw5azFwNklmMXMxVjY4U2ZmQkk1Y2VEOHlDZVNCbUtzWjdia0NhclFLc3E3bnQ0RGdjd3VjbmpNNVRvYWI0Lm1wNCJ9.umUEx5oAHOKB2-6o_zunmSQhn6E0CcIIdRNVBlLrEKA&amp;dl=1&amp;dl=1",
-            180.0,
+            "https://77be-105-66-4-29.ngrok-free.app/media/reels/2024-12-31_20-14-04_UTC_JMFJqjR.mp4",
+            240.0,
             2,
             "Testing this video",
         )
@@ -405,6 +407,35 @@ class FacebookAdAccountTests(unittest.TestCase):
         post, _ = instagram_page.create_story_post(media_type_url, 60.0, 6)
 
         self.assertIsNotNone(post.post_id)
+
+    def test_get_instagram_post_insights(self):
+
+        post_id = "17995862033726752"
+
+        instagram_post = InstagramPost(post_id, account.access_token)
+
+        instagram_post.fetch_numerical_insights()
+
+        likes = instagram_post.get_likes()
+        comments = instagram_post.get_comments()
+        reach = instagram_post.get_reach()
+        # views = instagram_post.get_views()
+        print(reach)
+        for insight in [likes, comments, reach]:
+            self.assertIsNotNone(insight)
+
+    def test_get_instagram_posts(self):
+
+        instagram_page = account.get_all_instagram_pages()[0]
+
+        limit = 100
+
+        posts = instagram_page.get_all_posts(limit)
+
+        for post in posts:
+            print(post.post_id)
+
+        self.assertIsNotNone(posts)
 
     def test_create_ad(self):
         campaign, _ = account.create_campaign(
