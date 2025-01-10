@@ -424,6 +424,19 @@ class FacebookAdAccountTests(unittest.TestCase):
         for insight in [likes, comments, reach]:
             self.assertIsNotNone(insight)
 
+    def test_get_instagram_post_content(self):
+        post_id = "18046349137932096"
+
+        instagram_post = InstagramPost(post_id, account.access_token)
+
+        instagram_post.fetch_post_content(reel=True)
+
+        self.assertIsNotNone(instagram_post.permalink)
+        self.assertIsNotNone(instagram_post.caption)
+        self.assertIsNotNone(instagram_post.thumbnail)
+        self.assertIsNotNone(instagram_post.media_type)
+        self.assertIsNotNone(instagram_post.media_url)
+
     def test_get_instagram_posts(self):
 
         instagram_page = account.get_all_instagram_pages()[0]
