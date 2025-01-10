@@ -2,6 +2,7 @@ import urllib.parse
 from .media_source import MediaSource, MediaType
 from .exceptions import FailedOperation
 from .post import Post
+from .instagram_post import InstagramPost
 
 # import urllib
 import requests
@@ -91,11 +92,22 @@ class InstagramPage:
             json={"creation_id": container, "access_token": self.access_token},
         ).json()
 
+        publishing_response_id = (
+            publishing_response["id"]
+            if publishing_response.get("id") is not None
+            else None
+        )
+
+        print(publishing_response_id)
+
         return (
             Post(
-                publishing_response["id"]
-                if publishing_response.get("id") is not None
-                else None
+                (
+                    publishing_response["id"]
+                    if publishing_response.get("id") is not None
+                    else None
+                ),
+                self.access_token,
             ),
             container,
         )
@@ -191,9 +203,12 @@ class InstagramPage:
 
         return (
             Post(
-                publishing_response["id"]
-                if publishing_response.get("id") is not None
-                else None
+                (
+                    publishing_response["id"]
+                    if publishing_response.get("id") is not None
+                    else None
+                ),
+                self.access_token,
             ),
             container_id,
         )
@@ -333,9 +348,12 @@ class InstagramPage:
 
         return (
             Post(
-                carousel_publish_response["id"]
-                if carousel_publish_response.get("id") is not None
-                else None
+                (
+                    carousel_publish_response["id"]
+                    if carousel_publish_response.get("id") is not None
+                    else None
+                ),
+                self.access_token,
             ),
             carousel_container_id,
         )
@@ -394,13 +412,73 @@ class InstagramPage:
 
         return (
             Post(
-                publish_response["id"]
-                if publish_response.get("id") is not None
-                else None
+                (
+                    publish_response["id"]
+                    if publish_response.get("id") is not None
+                    else None
+                ),
+                self.access_token,
             ),
             container_id,
         )
 
-    # TODO: Write a method that brings the content of a post by its id.
-    # GET f"https://graph.facebook.com/v21.0/{self.business_account_id}/{post_id}?fields=media_type,media_url,caption,thumbnail_url,permalink&access_token={self.access_token}"
-    # and extract the content of the post.
+    # TODO: Write tests for this method.
+    def get_all_posts(self, limit: int | None = 10) -> list[Post]:
+        posts_request_url = (
+            f"https://graph.facebook.com/v21.0/{self.business_account_id}/media"
+        )
+
+        _next_page = None
+
+        posts_response = requests.get(
+            posts_request_url,
+            params={
+                "limit": limit if limit is not None else 10,
+                "access_token": self.access_token,
+            },
+        ).json()
+
+        if "data" not in posts_response:
+            raise FailedOperation(code="instagram_page_get_posts")
+
+        posts: list[InstagramPost] = []
+
+        for post in posts_response["data"]:
+            posts.append(InstagramPost(post["id"], self.access_token))
+
+        _next_page = posts_response.get("paging", {}).get("next")
+
+        if _next_page is None:
+            print("there is nothing in _next_page")
+
+        while _next_page is not None:
+            posts_response = requests.get(_next_page).json()
+            _next_page = posts_response.get("paging", {}).get("next")
+
+            for post in posts_response["data"]:
+                posts.append(InstagramPost(post["id"], self.access_token))
+
+        return posts
+
+    def get_posts(self, limit: int | None = 10) -> list[Post]:
+        posts_request_url = (
+            f"https://graph.facebook.com/v21.0/{self.business_account_id}/media"
+        )
+
+        posts_response = requests.get(
+            posts_request_url,
+            params={
+                "limit": limit,
+                "access_token": self.access_token,
+            },
+        ).json()
+
+        if "data" not in posts_response:
+            raise FailedOperation(code="instagram_page_get_posts")
+
+        posts: list[InstagramPost] = []
+
+        for post in posts_response["data"]:
+            posts.append(InstagramPost(post["id"], self.access_token))
+
+        return posts
