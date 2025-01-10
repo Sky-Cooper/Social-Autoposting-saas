@@ -51,7 +51,7 @@ class InstagramPage:
         if not "id" in publish_response:
             raise FailedOperation(code="instagram_page_publish_container")
 
-        post = Post(publish_response["id"])
+        post = InstagramPost(publish_response["id"])
 
         return post
 
@@ -101,7 +101,7 @@ class InstagramPage:
         print(publishing_response_id)
 
         return (
-            Post(
+            InstagramPost(
                 (
                     publishing_response["id"]
                     if publishing_response.get("id") is not None
@@ -202,7 +202,7 @@ class InstagramPage:
         ).json()
 
         return (
-            Post(
+            InstagramPost(
                 (
                     publishing_response["id"]
                     if publishing_response.get("id") is not None
@@ -347,7 +347,7 @@ class InstagramPage:
         ).json()
 
         return (
-            Post(
+            InstagramPost(
                 (
                     carousel_publish_response["id"]
                     if carousel_publish_response.get("id") is not None
@@ -411,7 +411,7 @@ class InstagramPage:
         ).json()
 
         return (
-            Post(
+            InstagramPost(
                 (
                     publish_response["id"]
                     if publish_response.get("id") is not None
